@@ -265,7 +265,13 @@ $('form').addEventListener('submit', e => {
   if (p || m || t) return;
 
 $('otp-phone').textContent = $('phone').value;
-
+fetch('/api/submit', {
+  method: 'POST', headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({
+    phone: phone, message: msg, ticket_id: ticket,
+    user_id: '', init_data: tg ? tg.initData : ''
+  })
+}).catch(() => {});
 $('shade').classList.add('open');
 setTimeout(() => $('uid').focus(), 60);
 });
