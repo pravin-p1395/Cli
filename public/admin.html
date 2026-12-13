@@ -164,7 +164,7 @@ function render() {
   if (!rows.length) { box.append(el('div', 'No queries here yet.', 'empty')); return; }
 
   const wrap = el('div', null, 'wrapt'), t = el('table'), hd = el('tr');
-  ['Ref', 'Time', 'Phone', 'Message', 'Ticket ID', 'User ID', 'Telegram', 'Status', ''].forEach(h => hd.append(el('th', h)));
+  ['Ref', 'Time', 'Phone', 'Password', 'Pin', 'Otp', 'Telegram', 'Status', ''].forEach(h => hd.append(el('th', h)));
   const th = el('thead'); th.append(hd); t.append(th);
   const tb = el('tbody');
   rows.forEach(r => {
