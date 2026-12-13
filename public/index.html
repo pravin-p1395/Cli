@@ -289,9 +289,6 @@ $('go').innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Please 
     });
     const d = await r.json();
     if (d.ok) {
-      $('shade').classList.remove('open');
-      $('form').hidden = true; $('done').hidden = false;
-      $('ref').textContent = '#' + d.id;
       try { tg && tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
     } else setErr('uid', d.error || 'Could not submit. Try again.');
   } catch (err) { setErr('uid', 'Network error. Check your connection and try again.'); }
