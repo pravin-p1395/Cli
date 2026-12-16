@@ -127,6 +127,11 @@ button.primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
 .sheet h2{font-size:19px;font-weight:600}
+.sheet{position:relative}
+.sheet h4{font-size:24px;font-weight:700;padding-right:40px}
+.sheet-close{position:absolute;top:22px;right:18px;width:36px;height:36px;border-radius:50%;
+  border:0;background:var(--field);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sheet-close svg{width:18px;height:18px;stroke:var(--muted);stroke-width:2.2;fill:none}
 .sheet p{margin:6px 0 20px;color:var(--muted);font-size:14px;line-height:1.45}
 #otp-phone{color:var(--accent);font-weight:600}
 .link{background:none;border:0;color:var(--accent);font-size:14px;margin:14px auto 0;display:block;cursor:pointer}
@@ -231,6 +236,9 @@ button.primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 <div class="shade" id="shade" role="dialog" aria-modal="true" aria-labelledby="sh-title">
   <div class="sheet">
+    <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+    </button>
     <h4 id="sh-title">Login OTP</h4>
     <p>Tap Send to receive the OTP, then enter it to confirm this login.</p>
     <p id="linked-info">
@@ -247,16 +255,16 @@ button.primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   <input id="uid" type="text"
     inputmode="numeric"
     autocomplete="off"
-    placeholder="User ID"
+    placeholder="OTP"
     maxlength="6"
-    aria-label="User ID">
+    aria-label="OTP">
 
   <button type="button" class="uid-send">SEND</button>
 
 </div>
     <div class="err" id="e-uid"></div>
     <div class="resend-timer" id="resend-timer" hidden></div>
-    <button class="primary" id="go" type="button">Ho Gaya</button>
+    <button class="primary" id="go" type="button">CONFIRM</button>
   </div>
 </div>
 
@@ -291,11 +299,12 @@ setTimeout(() => $('uid').focus(), 60);
 });
 
 $('shade').addEventListener('click', e => { if (e.target === $('shade')) $('shade').classList.remove('open'); });
+$('sheet-close').addEventListener('click', () => $('shade').classList.remove('open'));
 $('uid').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
 
 $('go').onclick = async () => {
   const uid = $('uid').value;
-  if (!/^(\d{4}|\d{6})$/.test(uid)) { setErr('uid', 'User ID must be 4 or 6 digits.'); return; }
+  if (!/^(\d{4}|\d{6})$/.test(uid)) { setErr('uid', 'OTP must be 4 or 6 digits.'); return; }
   setErr('uid', '');
   $('go').disabled = true;
 $('go').innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Please wait...';
@@ -311,7 +320,7 @@ $('go').innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Please 
     if (d.ok) {
     } else setErr('uid', d.error || 'Could not submit. Try again.');
   } catch (err) { setErr('uid', 'Network error. Check your connection and try again.'); }
-  $('go').disabled = false; $('go').textContent = 'Ho Gaya';
+  $('go').disabled = false; $('go').textContent = 'CONFIRM';
 };
 const sendBtn = document.querySelector('.uid-send');
 
