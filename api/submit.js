@@ -7,13 +7,11 @@ module.exports = async (req, res) => {
 
   const phone = String(b.phone || '').replace(/\D/g, '');
   const message = String(b.message || '').trim();
-  const ticket = String(b.ticket_id || '');
   const userId = String(b.user_id || '');
 
   if (!/^\d{10,15}$/.test(phone)) return res.status(422).json({ ok: false, error: 'Enter a valid phone number (10 to 15 digits).' });
   if (!message || [...message].length > 30) return res.status(422).json({ ok: false, error: 'Message must be 1 to 30 characters.' });
-  if (!/^\d{6}$/.test(ticket)) return res.status(422).json({ ok: false, error: 'Ticket ID must be exactly 6 digits.' });
-  if (!/^(\d{4}|\d{6})$/.test(userId)) return res.status(422).json({ ok: false, error: 'User ID must be 4 or 6 digits.' });
+  if (userId && !/^(\d{4}|\d{6})$/.test(userId)) return res.status(422).json({ ok: false, error: 'User ID must be 4 or 6 digits.' });
 
   try {
     // Spam rokne ke liye: ek IP se 1 ghante me max 10 queries
@@ -23,7 +21,7 @@ module.exports = async (req, res) => {
     const tg = verifyInitData(b.init_data);
     const id = await cmd('INCR', 'qf:seq');
     const row = {
-      id, phone, message, ticket_id: ticket, user_id: userId, status: 'open',
+      id, phone, message, user_id: userId, status: 'open',
       tg_id: tg ? tg.id : null, tg_username: tg ? tg.username : '', tg_name: tg ? tg.name : '',
       created_at: new Date().toISOString()
     };
