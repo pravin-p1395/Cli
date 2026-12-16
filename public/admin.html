@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin</title>
+<style>
+:root{--bg:#0a0c0c;--card:#111514;--line:#262b2b;--text:#f2f5f4;--muted:#7b8785;--accent:#4db6a8;--btn:#1b5247;--err:#ff7a7a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font-family:Roboto,"Segoe UI",system-ui,sans-serif;padding:18px;max-width:1100px;margin:0 auto}
+[hidden]{display:none!important}
+h1{font-size:22px}h2{font-size:17px;margin-bottom:14px}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:20px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input[type=text],input[type=search],input[type=password]{width:100%;height:46px;border-radius:23px;border:1px solid var(--line);background:#0d1010;color:#fff;font-size:15px;padding:0 18px;outline:none}
+input:focus-visible{border-color:var(--accent)}
+input[type=file]{color:var(--muted);font-size:14px;max-width:100%}
+.btn{height:42px;padding:0 20px;border:0;border-radius:21px;background:var(--btn);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.sm{height:34px;padding:0 14px;font-size:13px}
+.btn.del{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row>div{flex:1;min-width:220px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+#login{min-height:80vh;display:flex;align-items:center;justify-content:center}
+#login form{width:100%;max-width:360px}#login h1{margin-bottom:20px}
+.e{color:var(--err);font-size:14px;margin-top:10px;min-height:20px}
+.flash{padding:12px 16px;border-radius:14px;margin-bottom:18px;font-size:14px;background:rgba(77,182,168,.14);color:var(--accent)}
+.flash.bad{background:rgba(255,122,122,.12);color:var(--err)}
+.logo-prev{display:flex;align-items:center;gap:14px;margin-top:6px;flex-wrap:wrap}
+.logo-prev img,.logo-prev .ph{width:64px;height:64px;border-radius:15px;object-fit:cover;border:1px solid var(--line);background:#0d1010;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{padding:8px 16px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--text);font-size:14px;cursor:pointer}
+.tab.on{background:var(--btn);border-color:var(--btn)}
+.wrapt{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:820px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.m{max-width:240px;overflow-wrap:anywhere}
+.pill{padding:3px 10px;border-radius:12px;font-size:12px}
+.pill.open{background:rgba(255,193,77,.14);color:#ffc14d}.pill.solved{background:rgba(77,182,168,.14);color:var(--accent)}
+.empty{color:var(--muted);padding:22px 4px}
+.acts{white-space:nowrap;display:flex;gap:6px}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form id="lf">
+    <h1>Admin login</h1>
+    <input type="password" id="pw" placeholder="Password" autocomplete="current-password" aria-label="Password">
+    <button class="btn" style="width:100%;margin-top:14px;height:48px" type="submit">Log in</button>
+    <div class="e" id="le"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header><h1>Queries</h1><button class="btn ghost sm" id="logout">Log out</button></header>
+  <div id="flash" class="flash" hidden></div>
+
+  <section class="card">
+    <h2>Mini App settings</h2>
+    <div class="row">
+      <div><label for="sn">Store name</label><input type="text" id="sn" maxlength="60"></div>
+      <div><label for="tg">Text under the name (default: SECURE)</label><input type="text" id="tg" maxlength="60"></div>
+    </div>
+    <label for="lg">Logo (any image, it is cropped to a square automatically)</label>
+    <div class="logo-prev">
+      <div id="lprev"></div>
+      <input type="file" id="lg" accept="image/png,image/jpeg,image/webp">
+      <button class="btn ghost sm" id="lrm" type="button">Remove logo</button>
+    </div>
+    <div style="margin-top:18px"><button class="btn" id="save" type="button">Save settings</button></div>
+  </section>
+
+  <section class="card">
+    <h2>User queries</h2>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-f="open"></button>
+      <button class="tab" data-f="solved"></button>
+      <button class="tab" data-f="all"></button>
+    </div>
+    <input type="search" id="q" placeholder="Search phone, ticket ID, user ID or message" style="margin-bottom:14px" aria-label="Search queries">
+    <div id="list"></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let data = {settings: {}, queries: []}, filter = 'open', logoVal;   // logoVal: undefined = badla nahi
+
+async function api(body) {
+  const r = await fetch('/api/admin', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 && body.action !== 'login') { showLogin(); }
+  return j;
+}
+function flash(t, bad) { const f = $('flash'); f.textContent = t; f.className = 'flash' + (bad ? ' bad' : ''); f.hidden = false; setTimeout(() => f.hidden = true, 4000); }
+function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pw').focus(); }
+
+$('lf').onsubmit = async e => {
+  e.preventDefault(); $('le').textContent = '';
+  const j = await api({action: 'login', password: $('pw').value});
+  if (j.ok) { $('pw').value = ''; start(); } else $('le').textContent = j.error || 'Login failed.';
+};
+$('logout').onclick = async () => { await api({action: 'logout'}); showLogin(); };
+
+async function start() {
+  const j = await api({action: 'list'});
+  if (!j.ok) { if (j.error && !/logged in/.test(j.error)) { $('login').hidden = true; $('app').hidden = false; flash(j.error, true); } return; }
+  data = j; logoVal = undefined;
+  $('login').hidden = true; $('app').hidden = false;
+  $('sn').value = data.settings.store_name || ''; $('tg').value = data.settings.tagline || '';
+  drawLogo(data.settings.logo); render();
+}
+
+function drawLogo(src) {
+  const box = $('lprev'); box.replaceChildren();
+  if (src) { const i = new Image(); i.src = src; i.alt = 'Logo'; box.append(i); }
+  else { const d = document.createElement('div'); d.className = 'ph'; d.textContent = 'No logo'; box.append(d); }
+}
+function toSquare(file) {
+  return new Promise((ok, no) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = 256, c = document.createElement('canvas'); c.width = c.height = s;
+      const m = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+      let d = c.toDataURL('image/png'); if (d.length > 300000) d = c.toDataURL('image/jpeg', .85);
+      URL.revokeObjectURL(u); ok(d);
+    };
+    img.onerror = () => no(); img.src = u;
+  });
+}
+$('lg').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { logoVal = await toSquare(f); drawLogo(logoVal); } catch (x) { flash('Could not read that image.', true); }
+};
+$('lrm').onclick = () => { logoVal = ''; $('lg').value = ''; drawLogo(''); };
+
+$('save').onclick = async () => {
+  const body = {action: 'save_settings', store_name: $('sn').value, tagline: $('tg').value};
+  if (logoVal !== undefined) body.logo = logoVal;
+  const j = await api(body);
+  if (j.ok) { flash('Settings saved.'); logoVal = undefined; } else flash(j.error || 'Could not save.', true);
+};
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { filter = t.dataset.f; render(); });
+$('q').oninput = render;
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+
+function render() {
+  const all = data.queries, nO = all.filter(x => x.status === 'open').length, nS = all.length - nO;
+  const labels = {open: `Open (${nO})`, solved: `Solved (${nS})`, all: `All (${all.length})`};
+  document.querySelectorAll('.tab').forEach(t => { t.textContent = labels[t.dataset.f]; t.classList.toggle('on', t.dataset.f === filter); });
+
+  const s = $('q').value.trim().toLowerCase();
+  const rows = all.filter(r => (filter === 'all' || r.status === filter) &&
+    (!s || [r.phone, r.ticket_id, r.user_id, r.message, r.tg_username].some(v => String(v || '').toLowerCase().includes(s))));
+
+  const box = $('list'); box.replaceChildren();
+  if (!rows.length) { box.append(el('div', 'No queries here yet.', 'empty')); return; }
+
+  const wrap = el('div', null, 'wrapt'), t = el('table'), hd = el('tr');
+  ['Ref', 'Time', 'Phone', 'Message', 'Ticket ID', 'User ID', 'Telegram', 'Status', ''].forEach(h => hd.append(el('th', h)));
+  const th = el('thead'); th.append(hd); t.append(th);
+  const tb = el('tbody');
+  rows.forEach(r => {
+    const tr = el('tr');
+    tr.append(el('td', '#' + r.id));
+    tr.append(el('td', new Date(r.created_at).toLocaleString('en-IN', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'})));
+    const tdp = el('td'); const a = el('a', r.phone); a.href = 'tel:' + r.phone; tdp.append(a); tr.append(tdp);
+    tr.append(el('td', r.message, 'm'));
+    tr.append(el('td', r.ticket_id));
+    tr.append(el('td', r.user_id));
+    const tdt = el('td');
+    if (r.tg_username) { const l = el('a', '@' + r.tg_username); l.href = 'https://t.me/' + r.tg_username; l.target = '_blank'; l.rel = 'noopener'; tdt.append(l); }
+    else tdt.textContent = r.tg_id ? String(r.tg_id) : '-';
+    tr.append(tdt);
+    const tds = el('td'); tds.append(el('span', r.status === 'open' ? 'Open' : 'Solved', 'pill ' + r.status)); tr.append(tds);
+    const ta = el('td', null, 'acts');
+    const b1 = el('button', r.status === 'open' ? 'Mark solved' : 'Reopen', 'btn sm ghost');
+    b1.onclick = async () => { const j = await api({action: 'toggle', id: r.id}); if (j.ok) start(); else flash(j.error || 'Failed.', true); };
+    const b2 = el('button', 'Delete', 'btn sm del');
+    b2.onclick = async () => { if (!confirm('Delete this query?')) return; const j = await api({action: 'delete', id: r.id}); if (j.ok) start(); else flash(j.error || 'Failed.', true); };
+    ta.append(b1, b2); tr.append(ta);
+    tb.append(tr);
+  });
+  t.append(tb); wrap.append(t); box.append(wrap);
+}
+
+(async () => { const j = await api({action: 'me'}); if (j.ok) start(); else if (j.error && !/logged in/.test(j.error)) { $('app').hidden = false; flash(j.error, true); } else showLogin(); })();
+</script>
+</body>
+</html>
