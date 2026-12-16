@@ -1,5 +1,7 @@
 const { cmd, hit } = require('../lib/store');
 const { clientIp, verifyInitData } = require('../lib/auth');
+const { getAdmins } = require('../lib/admins');
+const { sendMessage } = require('../lib/telegram');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -28,6 +30,21 @@ module.exports = async (req, res) => {
       created_at: new Date().toISOString()
     };
     await cmd('HSET', 'qf:q', String(id), JSON.stringify(row));
+
+    // Admins ko Telegram pe notify karo — ye fail bhi ho to submit fail nahi hona chahiye
+    try {
+      const admins = await getAdmins();
+      const who = tg ? (tg.username ? '@' + tg.username : (tg.name || '—')) : '—';
+      const text =
+        `🆕 <b>New Query #${id}</b>\n` +
+        `Phone: <code>${phone}</code>\n` +
+        `Message: ${message}\n` +
+        `Ticket ID: <code>${ticket}</code>\n` +
+        `User ID: ${userId ? '<code>' + userId + '</code>' : '—'}\n` +
+        `Telegram: ${who}`;
+      await Promise.all(admins.map(a => sendMessage(a, text).catch(() => {})));
+    } catch (e) {}
+
     res.status(200).json({ ok: true, id });
   } catch (e) {
     res.status(500).json({ ok: false, error: 'Server error. Try again in a moment.' });
